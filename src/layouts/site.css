@@ -163,3 +163,4 @@ footer .icon { flex: 0 0 32px; height: 32px }
   .card { transition:none }
   .card:hover { transform:none }
 }
+readthedocs-flyout, readthedocs-notification { display: none !important }
