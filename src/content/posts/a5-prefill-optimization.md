@@ -5,7 +5,7 @@ date: 2026-12-08
 author: "vLLM Ascend 团队"
 tags: ["性能分析", "推理优化", "vLLM-Ascend"]
 featured: false
-draft: true
+draft: false
 ---
 
 > 适用范围：本文实践基于昇腾 A5 PR（Atlas 350 标卡，950PR 系列，单卡 112GB HBM）与 vLLM-Ascend 推理引擎、PD 分离部署形态，涉及模型以 HY3-preview / GLM5.1 / DS-V4 等为主。文中收益数字均来自 HY3-preview 现场实测（47K 定长、纯 Prefill 为主），复现时请以现场 vLLM-Ascend 版本与组网拓扑为准。
