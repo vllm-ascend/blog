@@ -12,9 +12,9 @@ draft: false
 
 随着 LLM 模型的不断演进，客户/业务对模型性能的诉求越来越高，尤其对于新发布的模型攻关，往往需要几周甚至几月的时间摸索攻关。
 
-**痛点：**模型性能调优是一个系统性工程，对综合能力要求较高，需要涉及推理框架、模型架构、算子、通信等方方面面，整体门槛较高。
+**痛点**：模型性能调优是一个系统性工程，对综合能力要求较高，需要涉及推理框架、模型架构、算子、通信等方方面面，整体门槛较高。
 
-**解决方案：**本文主要基于 vLLM 推理引擎，以 A5 PR 卡在 Prefill 阶段优化实践中泛化总结的方案，旨在提供一个系统性的指导思路——主要从 **调度耗时 T_s** 分析与 **NPU 耗时 T_p** 分析两方面着手，识别关键瓶颈并针对性优化。
+**解决方案**：本文主要基于 vLLM 推理引擎，以 A5 PR 卡在 Prefill 阶段优化实践中泛化总结的方案，旨在提供一个系统性的指导思路——主要从 **调度耗时 T_s** 分析与 **NPU 耗时 T_p** 分析两方面着手，识别关键瓶颈并针对性优化。
 
 ## 一、Agent 业务场景洞察及痛点分析
 
@@ -56,11 +56,11 @@ Agent 与单轮对话的本质差异在于上下文累积——每次工具调�
 
 ### 1.3 Prefill-Heavy 场景下的技术挑战
 
-代码补全、Codebase 搜索、Craft Agent 等是典型的 Prefill-Heavy 场景，典型用例场景 45~60K，I:O 比高可达 10:1~50:1 以上。为缓解显存容量瓶颈，业界通过集群内存资源共享等池化方案，增大 Cache 容量和推理 Batch Size 提升吞吐。PD 分离已成趋势，Prefill/Decode 计算特征不同，集群化分离部署可充分利用资源。
+代码补全、Codebase 搜索、Craft Agent 等是典型的 Prefill-Heavy 场景，典型用例场景 45-60K，I:O 比高可达 10:1-50:1 以上。为缓解显存容量瓶颈，业界通过集群内存资源共享等池化方案，增大 Cache 容量和推理 Batch Size 提升吞吐。PD 分离已成趋势，Prefill/Decode 计算特征不同，集群化分离部署可充分利用资源。
 
 | 业务场景 | 产品 | 典型输入 | 典型输出 | I:O 比 |
 | --- | --- | --- | --- | --- |
-| 代码补全 | CodeBuddy | 2K~8K | 50~500 | 10:1~50:1 |
+| 代码补全 | CodeBuddy | 2K~8K | 50~500 | 10:1-50:1 |
 | Codebase 搜索+修改 | CodeBuddy | 16K~64K（典型用例） | 1K~4K | 10:1~40:1 |
 | Code Review | CodeBuddy | 8K~32K | 500~2K | 8:1~30:1 |
 | 代码问答 | CodeBuddy | 4K~16K | 500~2K | 4:1~20:1 |
@@ -95,7 +95,7 @@ TTFT 是用户真正感知的唯一延迟指标，是 AI Agent 产品体验的�
 
 加速 ToB/ToC（智能体服务）核心业务 AI 技术升级，核心诉求是开箱性能与极致性价比；同时为缓解 H20 等海外芯片供应不确定性，选择国产化算力（A5 PR）为混元 HY3 及 20+ Agent 业务提供推理算力底座。
 
-> **Prefill 优化目标：**在典型序列输入场景下，TPS（A5 PR）> 1.3~1.5 倍 TPS（H20）；TTFT 作为核心 SLO，相比 H20 基线可降低 20%~33%。
+> **Prefill 优化目标**：在典型序列输入场景下，TPS（A5 PR）> 1.3~1.5 倍 TPS（H20）；TTFT 作为核心 SLO，相比 H20 基线可降低 20%~33%。
 
 ![长序列场景下 CodeBuddy E2E 时延拆解（prefix cache: FALSE）：请求接入→分词调度→Prefill→PD 传输→Decode→反分词，Prefill 耗时占比 50%+](./images/a5-prefill-optimization/fig-03.jpg)
 
@@ -276,7 +276,7 @@ TTFT"首字时延"由 **T_w（等待时间）+ T_s（调度执行耗时）+ T_p�
 
 TTFT 为首 Token 生成延迟，直接影响用户请求响应体验。主要优化方向包括调度策略、并行模式、组图方式等系统级优化，以及算子优化和集合通信等底层加速手段。
 
-> **关键认知：**TTFT 优化不是「算子调优」单点工作，而是调度策略 × 拓扑亲和并行 × 通算融合 × 低精通信 × 大融合算子 × 量化等系统工程。注意 CPU 性能也是影响因素之一（HostBound）：Scheduler（Python 调度开销）、Prepare Inputs（H2D copy）、kernel launch（eager 模式 CPU 下发开销）等。
+> **关键认知**：TTFT 优化不是「算子调优」单点工作，而是调度策略 × 拓扑亲和并行 × 通算融合 × 低精通信 × 大融合算子 × 量化等系统工程。注意 CPU 性能也是影响因素之一（HostBound）：Scheduler（Python 调度开销）、Prepare Inputs（H2D copy）、kernel launch（eager 模式 CPU 下发开销）等。
 
 | 影响因素 | 优化手段 |
 | --- | --- |
@@ -352,8 +352,8 @@ KV Cache 可用显存计算公式：`KV Cache = total_gpu_memory × gpu_memory_u
 
 A5 950PR：`112GB × 0.9 = 100.8GB`，剩余 10%（11.2GB）用于固件/驱动动态波动 + 安全冗余。
 
-> **KV Cache 可用容量计算：**KV Cache = 100.8 − 36.46（权重）− 8（激活峰值等）≈ 56.34 GB。  
-> **并发路数估算（输入/输出 = 47K/400）：**单 Token（FP8）= 2×8×128×80 层 = 163.84KB；单 bs = 47.4K tokens ≈ 7.7GB；支持 batch size ≈ 56.34 / 7.7 ≈ 7 路。
+> **KV Cache 可用容量计算**：KV Cache = 100.8 − 36.46（权重）− 8（激活峰值等）≈ 56.34 GB。  
+> **并发路数估算（输入/输出 = 47K/400）**：单 Token（FP8）= 2×8×128×80 层 = 163.84KB；单 bs = 47.4K tokens ≈ 7.7GB；支持 batch size ≈ 56.34 / 7.7 ≈ 7 路。
 
 权重 36.2% / 非 KV 开销 7.9% / KV Cache 55.89%。
 
@@ -397,7 +397,7 @@ A5 950PR：`112GB × 0.9 = 100.8GB`，剩余 10%（11.2GB）用于固件/驱动�
 | 03 Scheduler（调度决策） | 根据 Token 级调度策略进行 Step 调度，生成本步执行的 SchedulerOutput，决定哪些请求进入 forward | Continuous Batching 组批；Chunked Prefill 长序列切分；KV/ Prefix Cache block 分配 |
 | 04 Prepare Inputs（数据准备） | 根据 SchedulerOutput 准备模型输入张量，为 NPU Forward 下发做准备 | 张量组装；block_table 构建与 KV 索引；投机解码验证数据准备 |
 
-> **T_s 常见瓶颈：**Tokenizer 一般是相对耗时最长的环节，可采用 FastTokens（Rust 实现的高效 Tokenizer）缩短 T_s。调度策略常用 DP 间负载均衡、Chunked Prefill、Prefix Cache、异步调度等优化。多模态输入预处理（图片/音频）也是常见耗时环节。
+> **T_s 常见瓶颈**：Tokenizer 一般是相对耗时最长的环节，可采用 FastTokens（Rust 实现的高效 Tokenizer）缩短 T_s。调度策略常用 DP 间负载均衡、Chunked Prefill、Prefix Cache、异步调度等优化。多模态输入预处理（图片/音频）也是常见耗时环节。
 
 ### 3.10 vLLM 推理主流模型 NPU 执行耗时 T_p 流程解析
 
@@ -638,7 +638,7 @@ Mindstudio 提供了很多关于性能/精度调优的 Skill，比如计算算�
 
 ![DCPP 实测性能收益（32K/64K 场景）](./images/a5-prefill-optimization/fig-19.jpg)
 
-> **说明：**验证静态 EPLB 几乎无收益，未启用；动态 EPLB 专家分析收益不大且需开发工作量，最终只开启 EP4。MC² 融合算子现场临时开发，验证后收益不大；megaMOE 算子还在开发中。现场遗留：megaMOE、MC2 算子的优化。
+> **说明**：验证静态 EPLB 几乎无收益，未启用；动态 EPLB 专家分析收益不大且需开发工作量，最终只开启 EP4。MC² 融合算子现场临时开发，验证后收益不大；megaMOE 算子还在开发中。现场遗留：megaMOE、MC2 算子的优化。
 
 ## 总结
 
