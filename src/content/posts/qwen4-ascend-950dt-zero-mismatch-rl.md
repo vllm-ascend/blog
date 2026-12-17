@@ -130,3 +130,7 @@ rₜ 表示策略更新带来的变化，参与近端策略优化（Proximal Pol
 ![GSM8K 训练奖励全程均值由 0.32875 提高到 0.49500，差值为 0.16625](./images/qwen4-ascend-950dt-zero-mismatch-rl/gsm8k-section-reward.png)
 
 *图 6　左图浅线为每步 8 条回答的平均奖励，深线为近 20 步移动平均。右表按原始奖励计算各区间均值和组间差值（达成一致性组减去原生 + R3 组）。最后 10 步包含在后 50 步中。*
+
+## DeepSeek-V4.1 达成训推一致，`logpdiff_mean=0`
+
+## Kimi K3.1 单机达成训推一致，`logpdiff_mean=0`
