@@ -63,20 +63,15 @@ rₜ 表示策略更新带来的变化，参与近端策略优化（Proximal Pol
 
 ### 统一训推计算路径，实现 Token 级对数概率完全一致
 
-**训练端沿用推理端的算子和分块规则，推理端按训练端的顺序做跨卡归约。** 关闭专家路由回放后，训练端的策略模型（Actor）根据自己的隐藏状态独立选择专家、计算对数概率。
+- **算子确定性。** 训推两端调用 `torch_npu.npu.set_deterministic_level(3)` 开启 [Level 3](https://www.hiascend.com/en-sg/document/detail/en/Pytorch/latest/apiref/customapi/docs/en/custom_APIs/torch_npu-npu/torch_npu-npu-set_deterministic_level.md)（CANN 9.2.0 及以上），共用 CANN 门控残差融合算子。训练端额外保留反向传播所需的中间量。
+- **预填充与解码。** vLLM 传递片段起点和实际提示长度。vLLM-Ascend 与训练端的策略模型（Actor）按相同位置分块，将每条请求的分块末状态传给逐步递推算子。
+- **稀疏注意力。** 处理长序列时，Actor 通过 vLLM-Ascend 的索引器调用 CANN `lightning_indexer`，提示段按请求选取历史键块，回答段按单个查询选取。
+- **跨卡归约。** 张量并行时，vLLM 的显式配对分支采用与 Actor 相同的归约树和 BF16 舍入位置。专家并行时，先还原 token 顺序并按路由权重合并专家输出，再按固定顺序归约路由专家与共享专家的对应分片。
+- **独立打分与权重同步。** Actor 独立选择专家，应用与推理端相同的词表掩码，调用 vLLM-Ascend 的 `compute_token_logprobs` 重算对数概率。参数更新后，两个推理副本同步新权重并刷新派生参数。
 
-- **CANN 算子调用。** Actor 和 vLLM-Ascend 共用门控残差融合算子，训练时保留反向传播所需的中间量。两端均调用 `torch_npu.npu.set_deterministic_level(3)` 启用算子确定性。[昇腾 TorchNPU 官方接口文档](https://www.hiascend.com/en-sg/document/detail/en/Pytorch/latest/apiref/customapi/docs/en/custom_APIs/torch_npu-npu/torch_npu-npu-set_deterministic_level.md)注明 Level 3 需要 CANN 9.2.0 或更高版本。
-- **vLLM-Ascend 分块与状态管理。** vLLM 传入片段起点和实际提示长度。vLLM-Ascend 按请求内的逻辑位置分块，分别保存每条请求的递推状态。Actor 按相同边界完成分块计算，将末状态交给逐步递推算子。
-- **Actor 索引与打分。** 在长序列的稀疏注意力路径上，Actor 通过 vLLM-Ascend 的索引器调用 CANN `lightning_indexer`，提示段按请求选块，回答段按单个查询选块。打分时，Actor 对自己的输出应用相同的词表掩码，再调用 vLLM-Ascend 的 `compute_token_logprobs` 计算对数概率。
-- **跨卡归约。** 张量并行时，vLLM 的显式配对分支采用与 Actor 相同的归约树，统一加法顺序和 BF16 舍入位置。专家并行时，先还原 token 顺序并按路由权重合并专家输出，再按固定顺序归约路由专家与共享专家的对应分片。
+![昇腾训推一致性验证流程](./images/qwen4-ascend-950dt-zero-mismatch-rl/ascend-checks.png)
 
-![固定请求 A 并改变混批顺序，固定前缀并改变计算方式，随后核对归约、前向打分和权重同步](./images/qwen4-ascend-950dt-zero-mismatch-rl/ascend-checks.png)
-
-*图 2　A 是待核验的请求，B、C 是同批的其他请求。先验证批次不变性（Batch Invariance，BI）和预填充（Prefill）与解码（Decode）的一致性，再核对跨卡归约、前向打分和权重同步。*
-
-参数更新前，我们对每个有效回答 token 的对数概率做两次比对。先比较推理采样与旧策略重算，再比较旧策略重算与 Actor 带梯度前向。**两次比对的单精度浮点数（FP32）位模式都相同才通过。** 更新后，抽查两个推理副本加载的权重和派生参数。
-
-GSM8K 训练序列最长为 1,152 个 token，未触发稀疏注意力。我们另用 8,192 个 token 的长提示复验两步，每步均通过两项核验。实现细节见[Qwen4 昇腾公开案例](https://github.com/vllm-project/zero-mismatch-rl/blob/f6c79dfad56bf897a0774ca5ed2ebc2ac5b62f9f/cases/qwen4-35b-a3b/ascend/README.md)。
+*图 2　[Qwen4 昇腾训推一致性方案](https://github.com/vllm-project/zero-mismatch-rl/blob/f6c79dfad56bf897a0774ca5ed2ebc2ac5b62f9f/cases/qwen4-35b-a3b/ascend/README.md)。A 是待核验的请求，B、C 是同批的其他请求。*
 
 ### 融合算子与整图调度协同优化，兼顾训推一致与推理性能
 
@@ -135,5 +130,3 @@ GSM8K 训练序列最长为 1,152 个 token，未触发稀疏注意力。我们�
 ![GSM8K 训练奖励全程均值由 0.32875 提高到 0.49500，差值为 0.16625](./images/qwen4-ascend-950dt-zero-mismatch-rl/gsm8k-section-reward.png)
 
 *图 6　左图浅线为每步 8 条回答的平均奖励，深线为近 20 步移动平均。右表按原始奖励计算各区间均值和组间差值（达成一致性组减去原生 + R3 组）。最后 10 步包含在后 50 步中。*
-
-原生组在第 100 步保存检查点时中断，末步奖励由已保存的 8 条回答复算，其中 4 条答对。仅统计双方日志完整的前 99 步，两组分别答对 259/792 和 393/792。两组各自采样，前缀缓存配置也有差异，因此不能把全部奖励差归因于训推对齐。上述结果反映训练集表现，本次未评测验证集。
