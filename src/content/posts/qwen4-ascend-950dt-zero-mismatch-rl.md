@@ -2,7 +2,7 @@
 title: "昇腾 950 助力 Qwen4 强化学习训推一致，实现训练效果与性能双兼顾"
 summary: "在昇腾 950 上，Qwen4-35B-A3B 关闭专家路由回放后，训练端独立重算的对数概率与推理端逐位一致。在 GSM8K 的 100 步训练中，平均每步耗时与原生 + R3 基本持平，800 条训练回答多答对 133 条。"
 date: 2026-12-15
-author: "Ciqing"
+author: "Xin Wang (Huawei), XiaoXin Wang (Huawei), ruining wang (Huawei), mingzhe xu (Huawei), yunyao ye (Huawei), Rong Liu (Huawei), YongQiang Ma (Huawei), and Ao Shen (vLLM Team)"
 tags: ["vLLM-Ascend", "强化学习", "训推一致性", "性能分析"]
 featured: false
 draft: true
