@@ -26,7 +26,7 @@ rₜ 表示策略更新带来的变化，参与近端策略优化（Proximal Pol
 
 ## 基于 verl 框架，Qwen4 训推一致达成 `logpdiff_mean=0`
 
-我们在单机 8 张 Ascend 950DT 上使用 vLLM-Ascend 采样、verl 和 FSDPTurbo 训练 Qwen4-35B-A3B。对同一条回答，逐个计算有效 token 在推理采样与训练端旧策略重算之间的对数概率绝对差，再对本步所有有效位置取平均，得到 `logpdiff_mean`。
+面向 Atlas 950 SuperPoD 的强化学习场景，我们在单机八卡上验证了 Qwen4-35B-A3B 的训推一致性。推理端使用 vLLM-Ascend 采样，训练端使用 verl 和 FSDPTurbo。对同一条回答，逐个计算有效 token 在推理采样与训练端旧策略重算之间的对数概率绝对差，再对本步所有有效位置取平均，得到 `logpdiff_mean`。
 
 **原生 + R3** 开启专家路由回放（Rollout Routing Replay，R3）。推理时记录每个 token 选中的专家，训练时回放相同的路由。即使专家选择一致，两端算子实现和浮点归约顺序仍可能不同。本次原生组按有效 token 加权的平均差值为 **0.005983**。
 
@@ -36,7 +36,8 @@ rₜ 表示策略更新带来的变化，参与近端策略优化（Proximal Pol
 
 | 项目 | 配置 |
 |---|---|
-| 硬件与模型 | Ascend 950DT 单机八卡，Qwen4-35B-A3B 完整 40 层，BFloat16（BF16）权重 |
+| 目标平台 | Atlas 950 SuperPoD |
+| 实测规模与模型 | 单机八卡，Qwen4-35B-A3B 完整 40 层，BFloat16（BF16）权重 |
 | 训练框架与算法 | verl、FSDPTurbo，采用组相对策略优化（Group Relative Policy Optimization，GRPO） |
 | 推理软件栈 | vLLM 负责请求调度和计算图选择，vLLM-Ascend 负责模型执行及昇腾异构计算架构（CANN）算子调用 |
 | 训练并行 | 完全分片数据并行（FSDP）、专家并行（EP）、词表并行（VP）的并行度均为 8 |
