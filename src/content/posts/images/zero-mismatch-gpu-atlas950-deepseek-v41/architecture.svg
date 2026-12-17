@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 450" width="1120" height="450" role="img" aria-label="GPU 采样与 Atlas 950 训练的数据流：DeepSeek-V4.1-Flash 50 步训推数值对齐">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+    <style>
+      .title { font: 700 17px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #0f172a; }
+      .subtitle { font: 500 12.5px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #475569; }
+      .cluster-hdr { font: 700 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .box-title { font: 700 13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #0f172a; }
+      .box-sub { font: 400 11.4px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #334155; }
+      .mono { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace; fill: #0f766e; }
+      .edge-lbl { font: 600 10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #334155; }
+      .edge-lbl-amber { font: 600 11px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #b45309; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1120" height="450" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">GPU 采样与 Atlas 950 训练的数据流</text>
+  <text x="28" y="54" class="subtitle">更新前比较同一批采样 token 的原始模型 FP32 对数概率（rollout_lp 与 train_new_lp）</text>
+
+  <!-- NVIDIA GPU Container -->
+  <rect x="24" y="74" width="286" height="258" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="40" y="98" class="cluster-hdr" fill="#15803d">采样侧：NVIDIA GPU（vLLM）</text>
+
+  <rect x="40" y="116" width="254" height="102" rx="9" fill="#ffffff" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="54" y="138" class="box-title">1. vLLM 推理采样</text>
+  <text x="54" y="157" class="box-sub">2 个 Worker，每个使用 4 张 GPU</text>
+  <text x="54" y="175" class="box-sub">共享切片与固定舍入顺序 · 打包 FP4/FP8</text>
+  <text x="54" y="193" class="box-sub">分组 FP4 MoE · 按需 mmap 读取 Engram</text>
+  <text x="54" y="210" class="mono">输出: token_ids, rollout_lp</text>
+
+  <rect x="40" y="244" width="254" height="72" rx="9" fill="#ffffff" stroke="#86efac" stroke-width="1.4" stroke-dasharray="5 3"/>
+  <text x="54" y="267" class="box-title">5. 热加载更新后的 LoRA</text>
+  <text x="54" y="286" class="box-sub">加载全部 40 层权重（160 组）</text>
+  <text x="54" y="304" class="mono">相邻步 LoRA 指纹匹配 49/49</text>
+
+  <!-- Atlas 950 Container -->
+  <rect x="348" y="74" width="748" height="258" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+  <text x="366" y="98" class="cluster-hdr" fill="#1d4ed8">训练侧：8× Atlas 950（verl + MindSpeed，PP=8）</text>
+
+  <rect x="366" y="116" width="224" height="102" rx="9" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="380" y="138" class="box-title">2. 8 路流水前向重算</text>
+  <text x="380" y="157" class="box-sub">每卡 5 层，执行相同数值规则</text>
+  <text x="380" y="175" class="box-sub">输入激活卸载至主机内存</text>
+  <text x="380" y="193" class="box-sub">Stage 7 输出完整序列分数</text>
+  <text x="380" y="210" class="mono">输出: train_new_lp</text>
+
+  <rect x="616" y="116" width="218" height="102" rx="9" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+  <text x="630" y="138" class="box-title">3. GRPO 损失计算</text>
+  <text x="630" y="157" class="box-sub">verl 组内归一化优势</text>
+  <text x="630" y="175" class="box-sub">裁剪策略目标与 off-policy 统计</text>
+  <text x="630" y="193" class="box-sub">仅在更新前对比原始模型分数</text>
+  <text x="630" y="210" class="mono">kl = 0.0 · ppl_ratio = 1.0</text>
+
+  <rect x="860" y="116" width="218" height="102" rx="9" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="874" y="138" class="box-title">4. BF16 重算与代理梯度</text>
+  <text x="874" y="157" class="box-sub">Stage 7 → Stage 0 逆序重算</text>
+  <text x="874" y="175" class="box-sub">融合 w13 路由专家反向</text>
+  <text x="874" y="193" class="box-sub">按层局部自动微分</text>
+  <text x="874" y="210" class="box-sub" style="fill:#4f46e5;font-weight:600">梯度不参与逐比特对齐验证</text>
+
+  <!-- Parity Check Box -->
+  <rect x="366" y="244" width="468" height="72" rx="9" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8"/>
+  <text x="382" y="267" class="box-title" fill="#0f766e">每次参数更新前检查</text>
+  <text x="382" y="286" class="mono">156,351 个回复 token，FP32 比特失配 0 个</text>
+  <text x="382" y="304" class="box-sub">logp_max_abs_diff = 0.0 · 更新前原始模型概率比值全部为 1.0</text>
+
+  <!-- Optimizer Step Box -->
+  <rect x="860" y="244" width="218" height="72" rx="9" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="874" y="267" class="box-title">AdamW 更新与权重导出</text>
+  <text x="874" y="286" class="box-sub">PP 组全局梯度裁剪 · 40 层参数</text>
+  <text x="874" y="304" class="mono">导出 BF16 safetensors</text>
+
+  <!-- Cross-Cluster Relay -->
+  <rect x="260" y="362" width="600" height="62" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="280" y="386" class="box-title" fill="#92400e">跨集群文件传输（SHA-256 校验）</text>
+  <text x="280" y="407" class="box-sub">传递采样轨迹 JSON（GPU → Atlas 950）与更新后的全 40 层 LoRA 文件（Atlas 950 → GPU）</text>
+
+  <!-- Edges -->
+  <line x1="294" y1="166" x2="364" y2="166" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="329" y="156" text-anchor="middle" class="edge-lbl">tokens</text>
+  <text x="329" y="180" text-anchor="middle" class="edge-lbl" style="font-size: 9.2px">rollout_lp</text>
+
+  <line x1="590" y1="166" x2="614" y2="166" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="834" y1="166" x2="858" y2="166" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <path d="M 294 196 L 328 196 L 328 280 L 364 280" fill="none" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+  <line x1="478" y1="218" x2="478" y2="242" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+  <line x1="725" y1="218" x2="725" y2="242" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+  <line x1="969" y1="218" x2="969" y2="242" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="834" y1="280" x2="858" y2="280" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+
+  <path d="M 969 316 L 969 393 L 862 393" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <path d="M 260 393 L 167 393 L 167 318" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <text x="176" y="384" class="edge-lbl-amber">下一步采样</text>
+  <line x1="167" y1="244" x2="167" y2="220" stroke="#15803d" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+</svg>
