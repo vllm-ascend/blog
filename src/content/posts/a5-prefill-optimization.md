@@ -1,6 +1,6 @@
 ---
 title: "基于 A5(PR) LLM 模型 Prefill 优化方案及实践"
-summary: "面向 AI Coding / Agent 的 Prefill-Heavy 负载，以昇腾 A5 PR 卡 + vLLM-Ascend 为实践基线，把 TTFT 拆成 T_w / T_s / T_p 三段，系统梳理调度、并行、KV Cache、量化、算子融合与通信组图等 Prefill 优化手段，并给出 HY3-preview 实测优化案例。"
+summary: "面向 AI Coding / Agent 的 Prefill-Heavy 负载，以昇腾 A5 PR 卡 + vLLM-Ascend 为实践基线，把 TTFT 拆成 T_w / T_s / T_p 三段，系统梳理调度、并行、KV Cache、量化、算子融合与通信组图等 Prefill 优化手段"
 date: 2026-12-08
 author: "vLLM Ascend 团队"
 tags: ["性能分析", "推理优化", "vLLM-Ascend"]
@@ -8,7 +8,7 @@ featured: false
 draft: false
 ---
 
-> 适用范围：本文实践基于昇腾 A5 PR（Atlas 350 标卡，950PR 系列，单卡 112GB HBM）与 vLLM-Ascend 推理引擎、PD 分离部署形态，涉及模型以 HY / GLM / DeepSeek 等为主。文中收益数字均来自客户现场实测，复现时请以现场 vLLM / vLLM-Ascend 版本（建议 v0.30.0 版本）与组网拓扑为准。
+> 适用范围：本文实践基于昇腾 A5 PR（Atlas 350 标卡，950PR 系列，单卡 112GB HBM）与  vLLM / vLLM-Ascend 推理引擎（建议 v0.30.0 版本）、PD 分离部署形态。
 
 随着 LLM 模型的不断演进，客户/业务对模型性能的诉求越来越高，尤其对于新发布的模型攻关，往往需要几周甚至几月的时间摸索攻关。
 
@@ -79,7 +79,7 @@ TTFT 是用户真正感知的唯一延迟指标，是 AI Agent 产品体验的�
 
 ### 1.5 主流 LLM 模型结构及 forward 耗时洞察
 
-主流 LLM 模型的层结构已收敛为 Pre-Norm + Attn + FFN/MoE，核心差异在 Attention 头机制。主流 LLM 使用集群（多卡）部署，MC2/VC 等融合算子已成趋势，且在 forward 前向过程中两者一般至少占比 40%\~50% 以上。LLM 耗时占比主要在 attention、MoE/FFN 及通信三部分，优化的主要对象也在这里。
+主流 LLM 模型的层结构已收敛为 Pre-Norm + Attn + FFN/MoE，核心差异在 Attention 头机制。主流 LLM 使用集群（多卡）部署，MC2/VC 等融合算子已成趋势，且在 forward 前向过程中两者一般至少占比 40%\~50% 以上。LLM 耗时占比主要在 Attention、MoE/FFN 及通信三部分，优化的主要对象也在这里。
 
 ![主流 LLM 模型主层结构（Input→RMSNorm→Attention→RMSNorm→MoE/FFN→Output）与 Attention 主要变体（MHA/GQA/MLA/GDN/DSA/SWA）、算子与通信分类](./images/a5-prefill-optimization/fig-04.jpg)
 
@@ -362,7 +362,7 @@ Prefill 阶段常见的攻关优化手段主要涉及 **vLLM Engine、modeling�
 | Prefix Caching     | 基于哈希的块级前缀复用，命中部分跳过 KV 计算                           | TTFT      | 系统提示词/多轮对话/RAG 收益显著                                  | `--enable-prefix-caching`                                |
 | DP 间负载均衡(DPLB)     | 多 DP rank 实时负载感知，请求路由到最轻引擎；支持内部/外部 LB              | 吞吐        | DP 并行场景可尝试开启；外部 LB 可接 Nginx/Ingress                  | `--data-parallel-size N --data-parallel-external-lb`     |
 | CPU 高性能模式/绑核       | 固定 CPU 最大频率、绑核、减少线程漂移，解 HostBound                  | 算子下发时延    | 高吞吐/Prefill 重场景必开；执行 cpu\_bind\_all.py -a            | `CPU_AFFINITY_CONF=1` + 绑核脚本                             |
-| FastTokenizer      | Rust/高效分词器，缩短 T\_s 中 Tokenizer 耗时                    | TTFT      | Tokenizer 通常调度段最长环节；长序列明显                            | `VLLM_USE_FASTOKENS=1`                                   |
+| FastTokenizer      | Rust/高效分词器，缩短 T\_s 中 Tokenizer 耗时                  | TTFT      | Tokenizer 通常调度段最长环节；长序列明显                            | `VLLM_USE_FASTOKENS=1`                                   |
 | PP 异步 Send/Recv    | Stage 间非阻塞传递，调度为空时及时调度新请求                          | TTFT；吞吐   | PP 并行场景；TP4PP4+DeepSeek-V3.1 取得约 4% 吞吐提升和 6% TTFT 降低 | vLLM 默认开启                                                |
 
 #### （2）并行策略
@@ -375,7 +375,7 @@ Prefill 阶段常见的攻关优化手段主要涉及 **vLLM Engine、modeling�
 | 数据并行 DP         | 将完整模型权重复制到多组独立实例/NPU，每组独立处理不同 batch，横向扩展吞吐                      | 吞吐          | 每份完整模型独立跑自己的请求队列；配合 DP 负载均衡使用                           | `--data-parallel-size`                                                                                   |
 | 流水线并行 PP        | 层间分片 + Send/Recv，模型按层切到多卡                                       | 显存          | 推理一般少用；A5 标卡跨四卡 PCIe 带宽有限时 PP 更优；单请求 TTFT 无收益（有 bubble） | `--pipeline-parallel-size N`                                                                             |
 | 序列并行 CP/PCP     | 超长输入在序列维度切分到多卡，降低单卡激活压力                                         | 显存；TTFT(超长) | 32K/128K/1M 超长序列；并非所有场景有收益；DSA 结构需 DSA-CP 适配            | `--prefill-context-parallel-size N` / `--context-parallel-size N`                                        |
-| DSA-CP + zigzag | 稀疏注意力基于稀疏索引只通信选中 KV 块；zigzag 首尾交错分片均衡负载                         | 通信；TTFT     | 解决 CP 梯形负载递增                                           | `--additional-config '{"enable_flashcomm1":true,"enable_dsa_cp":true}'`                                  |
+| DSA-CP + zigzag | 稀疏注意力基于稀疏索引只通信选中 KV 块；zigzag 首尾交错分片均衡负载                         | 通信；TTFT     | 解决 CP 梯形负载递增                                            | `--additional-config '{"enable_flashcomm1":true,"enable_dsa_cp":true}'`                                  |
 | 专家并行 EP         | MoE 专家分散到多卡，Dispatch/Combine AlltoAll 通信                        | 显存；TTFT     | MoE 模型必开；一般需配合 EPLB（收益需实测）                              | `--enable-expert-parallel`                                                                               |
 | DCPP            | Dynamic Chunked Pipeline Parallel，按计算量动态调 chunk 大小，消除 PP bubble | TTFT；吞吐     | PP + 变长请求场景；已合入 vllm-ascend                             | `--enable-dcpp --dcpp-min-chunk 4096 --dcpp-length-threshold 32768 --long-prefill-token-threshold 16384` |
 | 组合并行策略          | TP4PP2EP4 / CP4PP4EP4 等组合，通信密集算子限四卡内                            | 综合          | A5 标卡 8 卡推荐 PP2TP4EP4；需结合现场拓扑验证                         | 组合 `--tp --pp --enable-expert-parallel`                                                                  |
@@ -459,131 +459,9 @@ Mindstudio 提供了很多关于性能/精度调优的 Skill，比如计算算�
 | ascend-prof-compare                    | 比对两个 Prof 数据集（GPU vs NPU / NPU vs NPU），生成 HTML 比对分析报告 | 对比优化前后这两个 prof 数据集的性能差异         |
 | msagent-profiler-breakdown             | 场景化拆解一步到位：场景确认 → 阶段归因 + 单次执行边界 → 报告                   | 帮我按层拆解这个 profiling 数据的阶段与 step  |
 
-## 五、实践案例参考
-
-### 5.1 HY3-preview 实践优化特性汇总
-
-> **场景：47K 定长。开箱性能 0.5×H20 → 1.18×H20。**
-
-| #  | 优化措施                                    | 预估性能收益                       | 参考开启方式                                                                    |
-| -- | --------------------------------------- | ---------------------------- | ------------------------------------------------------------------------- |
-| 00 | 并行策略 TP4EP4PP2（现场验证最优）                  | /                            | `--tensor-parallel-size 4 --pipeline-parallel-size 2`                     |
-| 01 | FusedInferAttentionScore 融合算子与 FP8 量化策略 | 整网预计 15%\~30%；47K 场景收益 15.2% | 自动启用 FIA；量化通过 `--quantization` 识别                                         |
-| 02 | CPU 高性能模式                               | 整网预计 1\~2%；47K 场景收益 <1%      | `--additional-config '{"enable_cpu_binding":true}'`（默认开启）+ 离线绑核脚本         |
-| 03 | Pipeline Parallelism 异步调度 + DCPP        | 整网预计 10%\~15%；47K 场景收益 8.4%  | `--pipeline-parallel-size 2` + `VLLM_PP_SEND_OVERLAP=1` + `--enable-dcpp` |
-| 04 | Flashcomm3（只开共享专家多流）+ 低精优化              | 整网预计 10%\~15%；47K 场景收益 7.6%  | `--additional-config '{"multistream_overlap_shared_expert":true}'`        |
-| 05 | FlashComm1 + 低精优化                       | 整网预计 10%\~15%；47K 场景收益 13%   | `VLLM_ASCEND_ENABLE_FLASHCOMM1=1`                                         |
-| 06 | 静态 EPLB（验证无收益，未启用）                      | 整网预计 1\~2%；47K 场景收益 <1%      | `--additional-config '{"expert_map_path":"/path/to/eplb.json"}'`          |
-| 07 | MC² 融合算子、megaMOE（优化中）                   | 整网预计 3%\~5%；47K 场景收益 1%      | `--additional-config '{"enable_fused_mc2":1}'`                            |
-
-### 5.2 HY3-preview 模型架构与 KV Cache 估算
-
-#### 模型总览
-
-**295B Total | 21B Active | 80 Layers | GQA + MoE | MTP Layer: \~3.7B | context: 262144 | vocab\_size: 120832**。从 HY3-preview 模型结构上看都是常见的算子结构，无新增算子风险。
-
-- **GQA**（Grouped Query Attention）：num\_heads=64、num\_kv\_heads=8、head\_dim=128、qk\_norm=True（64 Q-heads → 8 groups × 8 Q-heads，每组共享 1 个 K-head 和 1 个 V-head）；
-- **MoE**：192 experts，每 token 激活 8 experts + 1 Shared；前 1 层 Dense FFN，后 79 层 MoE。
-
-#### 附：HY3-preview Weight Shapes，权重按照 mxFP8 量化
-
-| Module         | Weight Name                                    | Shape \[out, in]                | Per-Layer     | ×Layers | Total      |
-| -------------- | ---------------------------------------------- | ------------------------------- | ------------- | ------- | ---------- |
-| Embedding      | embed\_tokens.weight                           | \[120832, 4096]                 | 494.9M        | ×1      | 494.9M     |
-| Attention      | q\_proj.weight                                 | \[8192, 4096]                   | 33.6M         | ×80     | 2.68B      |
-|                | k\_proj.weight                                 | \[1024, 4096]                   | 4.2M          | ×80     | 335.5M     |
-|                | v\_proj.weight                                 | \[1024, 4096]                   | 4.2M          | ×80     | 335.5M     |
-|                | o\_proj.weight                                 | \[4096, 8192]                   | 33.6M         | ×80     | 2.68B      |
-|                | q\_norm.weight / k\_norm.weight                | \[128]                          | 8.2K / 1.0K   | ×80     | 655K / 82K |
-| RMSNorm        | input\_layernorm / post\_attn\_layernorm       | \[4096]                         | 8.2K（FP16）    | ×80     | 656K       |
-| Dense FFN (L0) | gate\_proj / up\_proj / down\_proj             | \[13312, 4096] / \[4096, 13312] | 109M          | ×1      | 109M       |
-| MoE (L1-79)    | router.gate.weight                             | \[192, 4096]                    | 1.6M（FP16）    | ×79     | 126.4M     |
-|                | experts.{i}.gate\_proj ×192                    | \[1536, 4096] ×192              | 1205.9M       | ×79     | 95.3B      |
-|                | experts.{i}.up\_proj ×192                      | \[1536, 4096] ×192              | 1205.9M       | ×79     | 95.3B      |
-|                | experts.{i}.down\_proj ×192                    | \[4096, 1536] ×192              | 1205.9M       | ×79     | 95.3B      |
-| Shared Expert  | shared\_mlp.gate/up/down\_proj                 | \[1536, 4096] / \[4096, 1536]   | 12.6M         | ×79     | 995M       |
-| Output         | norm.weight / lm\_head.weight                  | \[4096] / \[120832, 4096]       | 4.1K / 494.9M | ×1      | 494.9M     |
-| MTP Layer      | eh\_proj / final\_layernorm / MoE DecoderLayer | \[4096, 8192] 等                 | \~3644M       | ×1      | \~3644M    |
-
-#### KV Cache 占比计算逻辑（HY3-preview 实例估算，PP2TP4EP4）
-
-KV Cache 可用显存计算公式：`KV Cache = total_gpu_memory × gpu_memory_utilization（0.9 默认值）− model weights − non_torch_memory − PyTorch activation peak − cudagraph_memory`。权重分配后不释放，激活值周期性分配释放依赖 PyTorch。
-
-A5 950PR：`112GB × 0.9 = 100.8GB`，剩余 10%（11.2GB）用于固件/驱动动态波动 + 安全冗余。
-
-> - **KV Cache 可用容量计算**：KV Cache = 100.8 − 37.77（权重）− 8（激活峰值与图模式开销等）≈ 55.03 GB。
-> - **并发路数估算（输入/输出 = 47K/400）**： Prefill 节点单卡分摊 40 层 × 2 KV head，单 Token（FP8） = 20.48KB；单请求 47K tokens ≈ 0.94GB；支持 batch size ≈ 55.03 / 0.94 ≈ 58 路。
-
-权重 37.5% / 非 KV 开销 7.9% / KV Cache 54.6%。
-
-| 模块                      | 单卡显存(GB) | 备注                      |
-| ----------------------- | -------- | ----------------------- |
-| LMHead + Embedding      | 0.124    | TP4PP2 切分               |
-| Attention (q/k/v\_proj) | 0.419    | TP4PP2 切分               |
-| O 矩阵 (o\_proj)          | 0.335    | TP4PP2 切分               |
-| MOE 专家（192 专家 × 79 层）   | 35.75    | EP4 专家粒度，PP2，平均单卡分 10 层 |
-| 共享专家 Shared Expert      | 0.124    | TP4PP2 切分               |
-| FFN dense（1 层）          | 0.109    | 仅 PP0 阶段                |
-| MTP                     | 0.911    | 仅 PP1 ，按照 TP4 切分            |
-| 合计 weights\_memory      | 37.77    | 单卡权重占比                  |
-
-| 开销项                          | 显存(GB) | 说明     |
-| ---------------------------- | ------ | ------ |
-| NPU OS/Driver                | 3.5    | 经验值    |
-| 显存碎片                         | 1\~3   | 一般碎片不大 |
-| HCCL Buffer（默认 200M × 通信域个数） | 2.0    | 通信域缓存  |
-| PyTorch activation peak 激活峰值 | 2\~4   | 取中值 3  |
-| Aclgraph 显存预留                | 1.0    | 图模式捕获  |
-
-### 5.3 HY3-preview 性能优化思路
-
-1. **确定性能目标**：客户指定目标不一定合理，建议多维度求真（仿真、实测 profiling 分析可达路径、与竞品实测对比）。Prefill 阶段输入/输出 47K/1，性能目标 1.3×H20，开箱性能 0.55×H20。
-2. **分析部署卡数**：A5 卡显存 112GB，可用空间 112×0.9=100.8GB；HY3-preview 295B 采用 FP8 权重 295GB；47K/1 单路 7.7GB 缓存，加上激活值、workspace 预留，4 卡无法正常运行，需最低 8 卡部署。
-3. **确定并行方式**：现场组合验证并行策略 TP4EP4PP2 最优；PP 域间采用 PP2 部署，最大化标卡机型带宽利用率，四卡间采用 TP。
-4. **调度耗时 T\_s 优化**：PP 并行需开启异步调度减少 bubble；为减少气泡最终采用 DCPP（减少长序列 chunk 间流水空泡、均衡变长数据 batch 间流水空泡）；profiling 上无明显的 hostbound，验证 CPU 绑核无明显受益。
-5. **算子耗时 T\_p 优化**：MOE 模型 TP4EP4PP2 下按经验使用 FC1+低精通信、FC3 整体收益较大；根据 `kernel_details` 文件查看算子分布及耗时占比，分析其他潜在优化手段。
-6. **验证收益及目标**：根据分析优化措施开发验证；Check 收益，异常需进一步分析；最终组合确认是否达成整体目标。优化过程性能优先，谨防精度掉点（需与客户对齐）。
-
-### 5.4 算子性能优化路径分析及预估收益
-
-#### TOP 耗时分析（Top5 算子占总耗时 85.46%）
-
-- **FusedInferAttentionScore：占比 58.5%**（Attention 核心注意力计算）——单算子即占近 6 成，是首要优化点；
-- **hcom\_reduceScatter\_AicpuKernel：15.2% + 5.72%**（O 矩阵之后的 RS 通信 + combine 阶段）；
-- **GroupedMatmulSwigluQuantV2：3.5%**（MoE 专家 FFN，SwiGLU+量化）；
-- **hcom\_allGather：2.565%**（Attention 前 AG）。
-
-#### 优化措施预估收益（整体端到端提升约 36%）
-
-- FusedInferAttentionScore 使用 attention C8 量化：单算子性能预计提升 20%；
-- O 矩阵之后的 hcom\_reduceScatter\_AicpuKernel 耗时异常（由 FIA 耗时波动导致）：预计优化后单算子性能提升 300%；
-- Attention 前 AG 低精：预计提升 20%；
-- combine 阶段 RS 通信尝试使用 EP 负载均衡：预计提升 5%。
-
-### 5.5 Flashcomm & FIA & DCPP 优化特性实测收益
-
-在 HY3 中叠加 Flash Comm V1 和低精通信后整体性能收益如下。部署场景：MXFP8 + TP4PP2EP4 + Chunk-size=16K + 纯 Prefill + 1 并发。
-
-| INPUT\_LEN | MAX\_MODEL\_LEN | baseline AVG TTFT | with flashcomm(低精 AG) AVG TTFT | 加速比 |
-| ---------- | --------------- | ----------------- | ------------------------------ | --- |
-| 4096（4K）   | 8192            | 346.40ms          | 265.93ms                       | 30% |
-| 20480（20K） | 24576           | 1685.12ms         | 1334.20ms                      | 26% |
-| 48128（47K） | 49152           | 4400.91ms         | 3893.54ms                      | 13% |
-
-O 矩阵之后的 ReduceScatter 算子最终由 5202 微秒优化至 1200 微秒，提速 333% 
-
-C8 FIA 算子耗时由 20014 → 15887：提速 26% 
-
-
-![C8 FIA 算子耗时由 20014 → 15887：提速 26%](./images/a5-prefill-optimization/fig-18.png)
-
-实测 DCPP 性能收益：32K 场景 mean TTFT 收益 3%；64K 场景 mean TTFT 收益 8.4%。
-
-![DCPP 实测性能收益（32K/64K 场景）](./images/a5-prefill-optimization/fig-19.jpg)
-
 
 ## 总结
 
-本文围绕 **A5 PR 卡 + vLLM-Ascend 推理引擎**，系统性地梳理了 LLM 模型 Prefill 阶段性能优化的完整方法论：从业务场景洞察出发，分析 Prefill-Heavy 负载特性与 TTFT 核心指标；介绍 A5 硬件与组网架构；拆解 Prefill 阶段 TTFT 的耗时组成（T\_w/T\_s/T\_p）与显存开销；最后给出覆盖调度、并行、量化、算子融合、组图、通信六大类的优化特性矩阵，并以 HY3-preview 模型为实践案例验证优化收益——**47K 定长场景开箱性能从 0.5×H20 提升至 1.18×H20**。
+本文围绕 **A5 PR 卡 + vLLM-Ascend 推理引擎**，系统性地梳理了 LLM 模型 Prefill 阶段性能优化的完整方法论：从业务场景洞察出发，分析 Prefill-Heavy 负载特性与 TTFT 核心指标；介绍 A5 硬件与组网架构；拆解 Prefill 阶段 TTFT 的耗时组成（T\_w/T\_s/T\_p）与显存开销；最后给出覆盖调度、并行、量化、算子融合、组图、通信六大类的优化特性矩阵。
 
 > 核心方法论可概括为：**看懂模型 → 存得下 → 算得快 → 配得准**，通过「顶层指标 → 定位瓶颈 → 建模估算 → profiling 对照 → 针对性优化 → 验证」的六步闭环，实现 TTFT 的系统性优化。
