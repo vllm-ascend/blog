@@ -28,7 +28,7 @@ rₜ 表示策略更新带来的变化，参与近端策略优化（Proximal Pol
 
 ## 2. 基于 verl 框架，多模型训推一致达成 `logpdiff_mean=0`
 
-面向 Atlas 950 SuperPoD 的强化学习场景，我们验证了 Qwen4-35B-A3B、DeepSeek-V4.1 和 Kimi K3.1 的训推一致性。推理端使用 vLLM-Ascend 采样，训练端使用 verl 和 FSDPTurbo。训练端用旧策略重算每个有效回答 token 的对数概率，并与推理端采样时记录的对数概率逐一比较。在每个训练步，我们对这些差值取绝对值后求平均，得到 `logpdiff_mean`。**达成训推一致后，每个有效 token 的差值都为 0，因此该指标恒为 0。**
+面向 Atlas 950 SuperPoD 的强化学习场景，我们验证了 Qwen4-35B-A3B、DeepSeek-V4.1 和 Kimi K3.1 的训推一致性。推理端使用 vLLM-Ascend 采样，训练端使用 verl 和 FSDPTurbo。对同一条回答，逐个计算有效 token 在推理采样与训练端旧策略重算之间的对数概率绝对差，再对本步所有有效位置取平均，得到 `logpdiff_mean`，达成一致后，该值恒为零。
 
 ## 3. 达成训推一致以及性能持平做了什么
 
