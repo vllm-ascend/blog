@@ -28,7 +28,7 @@ rₜ 表示策略更新带来的变化，参与近端策略优化（Proximal Pol
 
 ## 2. 昇腾 950 上三款模型达成训推一致，`logpdiff_mean=0`
 
-面向 Atlas 950 SuperPoD 的强化学习场景，**Qwen4-35B-A3B、DeepSeek-V4.1 和 Kimi K3.1 均实现了训推一致**。其中，Kimi K3.1 在单机上完成验证。Qwen4-35B-A3B 采用单机八卡配置，推理端使用 vLLM-Ascend 采样，训练端使用 verl 和 FSDPTurbo。对于同一条回答，我们逐个计算有效 token 在推理采样与旧策略重算时的对数概率之差，取绝对值后对本步所有有效位置求平均，得到 `logpdiff_mean`。
+面向 Atlas 950 SuperPoD 的强化学习场景，我们验证了 Qwen4-35B-A3B、DeepSeek-V4.1 和 Kimi K3.1 的训推一致性。其中，Kimi K3.1 在单机上完成验证。Qwen4-35B-A3B 采用单机八卡配置，推理端使用 vLLM-Ascend 采样，训练端使用 verl 和 FSDPTurbo。对于同一条回答，我们逐个计算有效 token 在推理采样与旧策略重算时的对数概率之差，取绝对值后对本步所有有效位置求平均，得到 `logpdiff_mean`。
 
 ## 3. 达成训推一致以及性能持平做了什么
 
