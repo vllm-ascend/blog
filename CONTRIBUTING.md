@@ -2,6 +2,7 @@
 
 **写稿 → 预览与审核 → 提 PR → 确认发布状态 → 合入后验收**
 
+- **语言范围**：本博客目前仅接收**中文原创稿件**或**中文技术译稿**；英文文章请优先投稿至 [vLLM 官方博客](https://github.com/vllm-project/vllm-project.github.io)。
 - **第一次试用**可以直接用下面的示例，无需新建 PR。
 - **作者**从[文章模板](templates/post-template.md)起稿，提交前对照[本地检查](#3-本地预览与生产构建校验)。
 - **审稿人**在 PR 中打开[在线预览](#在线预览)，需要检查完整排版时再[下载审稿包](#下载审稿包)，无需安装 Node.js。
@@ -25,7 +26,7 @@ npm run review -- first-token
 
 > 请先读仓库根目录的 AGENTS.md，按 blog-submission-review 技能只读审核 `src/content/posts/first-token.md`。我只想预览。请先告诉我合入后是否会上线，再列出有证据的问题、位置和最小修改建议，注明哪些没有验证。请勿改文件、提交或发评论。
 
-如果 Agent 没找到入口，可直接让它读取 [AGENTS.md](AGENTS.md) 和[审核技能](.agents/skills/blog-submission-review/SKILL.md)。GitHub Actions 自动检查构建和链接，Agent 审核在你的工作区进行。技术结论、署名和公开范围由作者与审稿人确认。
+如果 Agent 没找到入口，可直接让它读取 [AGENTS.md](AGENTS.md)、[审核技能](.agents/skills/blog-submission-review/SKILL.md) 和[审核规则清单](.agents/skills/blog-submission-review/REVIEW_RULES.md)。GitHub Actions 自动检查构建和链接，Agent 审核在你的工作区进行，并在每次审稿末尾按需提出可复用的新规则建议。技术结论、署名和公开范围由作者与审稿人确认。
 
 ## 1. 从模板创建稿件
 
@@ -104,7 +105,7 @@ npm run verify
 
 ### 在线预览
 
-1. 在 PR 的 **Checks** 查看构建进度。外部投稿可能需要维护者先批准本次构建。等待批准期间不会自动回复。
+1. 在 PR 的 **Checks** 查看构建进度。外部 Fork 首次投稿的 PR 默认会因 GitHub 安全策略暂停在等待审批（`action_required`），此时预览评论工作流不会自动触发；需维护者在 PR 页面点击 **Approve and run** 批准构建，构建完成后机器人才会自动回复在线预览链接。
 2. 构建成功或失败后，在 **Conversation** 找到机器人评论。点「在线预览」读稿，点「查看检查结果」排查构建问题。只有涉及稿件的 PR 才会收到预览链接，每篇稿件一个链接。
 3. 作者推送修改后，重新打开同一链接即可读取最新稿件。请将页首版本号与 PR 最新提交核对，再确认署名、图片和发布意图。机器人会在新构建结束后更新原评论。PR 关闭后预览结束。
 
