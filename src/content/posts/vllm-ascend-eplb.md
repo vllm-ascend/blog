@@ -1,13 +1,13 @@
 ---
 title: "别让一张卡拖慢整个 MoE 集群：vLLM Ascend EPLB 异步负载均衡解析"
 summary: "围绕 vLLM Ascend（Model Runner V2）的 EPLB 异步负载均衡，拆解 STAIR 调度、HIXL 原生 FRACTAL_NZ 单边直传、ACL Graph 算子融合与动静部署闭环，并附上 Atlas A3 单算子与 8× A5 端到端实测。"
-date: 2026-12-15
+date: 2026-12-24
 author: "田馥玮"
 tags: ["EPLB", "MoE", "负载均衡", "性能分析"]
 cover: "images/vllm-ascend-eplb.png"
 coverAlt: "关闭与开启 vLLM Ascend EPLB 的多卡负载均衡对比示意图"
 featured: false
-draft: true
+draft: false
 ---
 
 在多卡部署 DeepSeek、Qwen3-MoE、GLM 等大规模 MoE（混合专家）模型时，通常会开启 **EP（专家并行）**，把成百上千个专家切分到不同 NPU 上。
