@@ -13,6 +13,8 @@
 
 只试用预览和审核时无需提交 PR。公开仓库中的草稿和图片也须先脱敏。
 
+**同一主题也想投 [vLLM 官网博客](https://github.com/vllm-project/vllm-project.github.io)？** 可用 [vllm-blog-submission](.agents/skills/vllm-blog-submission/SKILL.md) 协作准备或审核英文稿，和本站稿件交叉核对。见[双站投稿示例](CONTRIBUTING.md#同时向-vllm-官网投稿)。
+
 ---
 
 ## 目录结构

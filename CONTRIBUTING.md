@@ -132,3 +132,17 @@ npm run verify
 合入后，维护者核对 [main 的发布记录](https://github.com/vllm-ascend/blog/actions/workflows/pages.yml?query=branch%3Amain) 中 `build` 与 `deploy` 均已通过，再到[博客首页](https://vllm-ascend.github.io/blog/)核对列表、文章链接和标签。正式站只部署 `dist/`。
 
 勘误或撤稿请从最新 `main` 另提 PR。删除已发布稿件或将其改为草稿后，原地址会返回 404。请先与维护者确认旧链接跳转或下线说明。部署与维护细节见 [README](README.md)。
+
+## 同时向 vLLM 官网投稿
+
+同一主题也准备投 [vLLM 官网博客](https://github.com/vllm-project/vllm-project.github.io) 时，可以请 Agent 使用 [vllm-blog-submission](.agents/skills/vllm-blog-submission/SKILL.md)。只投本站仍按[原审核流程](#请-agent-审核)操作。两个技能都可直接读取，无需全局安装。
+
+**协作写稿**时，提供中文稿、已有英文稿或提纲，以及可公开的来源和测试条件。
+
+> 请读 AGENTS.md，用 vllm-blog-submission 协助准备官网英文稿。以我提供的中文稿为依据，保留版本限制、署名和贡献归属。先给英文提纲、需要补证据的结论和需要重做的图，不改文件、不提交。
+
+**只读审核**时，给出两份文件或 PR 链接。若只有一份，先审核已有内容。
+
+> 请用 blog-submission-review 审核本站稿，用 vllm-blog-submission 审核官网稿。对照两份稿件的数字、版本、命令、封面和图注。分别列出计划发布日期、页面显示日期、最新预览和待确认事项。不要改稿、推送或代发评论。
+
+官网稿放在官网仓库的 `_posts/`。文件名中的日期会影响文章地址，改名前请检查既有外链。两站分开确认发布安排，本站的 `draft` 仅控制本站构建。技能不会自动创建第二个 PR，也不会替作者发布。
