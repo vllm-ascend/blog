@@ -24,4 +24,4 @@
 
 ## 来源与边界
 
-本方法为独立编写。参考[本站审稿入口](../../blog-submission-review/SKILL.md) 的意图、候选与发布效果核查。本站的 Astro 字段、构建和审稿包只用于本站。参考 [中文技术写作](https://github.com/shen-shanshan/vllm-dev-skills/blob/110ef2198b87d130a20fd02ae6ac10d1a1896ca1/skills/vllm-technical-blog-writer/SKILL.md) 和[同仓英文投稿方法](https://github.com/shen-shanshan/vllm-dev-skills/blob/110ef2198b87d130a20fd02ae6ac10d1a1896ca1/skills/vllm-official-blog-writer/SKILL.md) 的源码追踪、稿型和结果条件。后两者是第三方方法，原仓 Apache-2.0。未引入其脚本、模板、示例或自动写出行为。
+本方法及配套的[写作风格](writing-guide.md)、[稿型骨架](post-types.md)、[图表规范](figure-guide.md)均为独立编写与归纳。参考[本站审稿入口](../../blog-submission-review/SKILL.md)和[审核规则清单](../../blog-submission-review/REVIEW_RULES.md)的意图、跨载体一致性与发布效果核查；本站的 Astro 字段、构建和审稿包只用于本站。参考 [中文技术写作](https://github.com/shen-shanshan/vllm-dev-skills/blob/110ef2198b87d130a20fd02ae6ac10d1a1896ca1/skills/vllm-technical-blog-writer/SKILL.md) 和[同仓英文投稿方法](https://github.com/shen-shanshan/vllm-dev-skills/blob/110ef2198b87d130a20fd02ae6ac10d1a1896ca1/skills/vllm-official-blog-writer/SKILL.md) 的源码追踪、行文结构、稿型分类和图表组织原则。后两者是第三方方法，原仓 Apache-2.0；未引入其脚本、模板、示例、自动写出行为或个人与特定厂商固定文案。

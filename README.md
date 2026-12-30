@@ -24,6 +24,7 @@
 ```text
 ├── AGENTS.md                     # Agent 审稿和提交前检查入口
 ├── .agents/skills/blog-submission-review/  # 只读审核步骤（SKILL.md）与人类可读规则清单（REVIEW_RULES.md）
+├── .agents/skills/vllm-blog-submission/    # vLLM 官网写作风格、稿型图表指南与双站协作复核
 ├── .github/
 │   ├── pull_request_template.md   # 投稿 PR 自检清单
 │   ├── workflows/pages.yml        # PR 构建校验与 main 自动部署
