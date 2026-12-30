@@ -2,13 +2,15 @@
 
 本仓库维护 vLLM Ascend 博客的文章内容、静态资源与 Astro 站点模板。主分支 `main` 的更新由 GitHub Actions 自动构建、校验并发布至 GitHub Pages。
 
+> **语言说明**：本站目前仅接收**中文原创稿件**或**中文技术译稿**；英文文章请优先投稿至 [vLLM 官方博客](https://github.com/vllm-project/vllm-project.github.io)。
+
 - [博客首页](https://vllm-ascend.github.io/blog/) · [首篇文章《vLLM Ascend 社区资料：从入门到生产，这份指南请收好》](https://vllm-ascend.github.io/blog/posts/vllm-ascend-community-resources/)
 - [投稿指南](CONTRIBUTING.md) · [文章模板](templates/post-template.md) · [构建和发布记录](https://github.com/vllm-ascend/blog/actions/workflows/pages.yml)
 
 ## 投稿和审稿
 
 1. **作者**按模板写稿，保留 `draft: true`。[本地预览](CONTRIBUTING.md#第一次试用)后，可请 [Agent 只读审核](CONTRIBUTING.md#请-agent-审核)，然后向 `main` 提 PR。
-2. **审稿人**在 PR 构建结束后，从 **Conversation** 的机器人评论打开[在线预览](CONTRIBUTING.md#在线预览)。核对完整排版时[下载审稿包](CONTRIBUTING.md#下载审稿包)。
+2. **审稿人**在 PR 构建结束后，从 **Conversation** 的机器人评论打开[在线预览](CONTRIBUTING.md#在线预览)。外部 Fork 首次投稿需先由维护者在 Checks 中点击 **Approve and run** 批准构建，构建完成后才会自动回复预览链接。核对完整排版时[下载审稿包](CONTRIBUTING.md#下载审稿包)。
 3. **作者和维护者**确认署名、日期和公开范围。要上线时在同一 PR 把 `draft` 改为 `false`，复核新版后合入。保留 `true` 的稿件不会出现在正式站。
 
 只试用预览和审核时无需提交 PR。公开仓库中的草稿和图片也须先脱敏。
@@ -19,7 +21,7 @@
 
 ```text
 ├── AGENTS.md                     # Agent 审稿和提交前检查入口
-├── .agents/skills/blog-submission-review/  # 只读审核步骤
+├── .agents/skills/blog-submission-review/  # 只读审核步骤（SKILL.md）与人类可读规则清单（REVIEW_RULES.md）
 ├── .github/
 │   ├── pull_request_template.md   # 投稿 PR 自检清单
 │   ├── workflows/pages.yml        # PR 构建校验与 main 自动部署
