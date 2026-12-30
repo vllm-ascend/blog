@@ -1,4 +1,4 @@
 interface:
   display_name: "vLLM 官网博客投稿"
-  short_description: "准备和复核 vLLM 英文博客投稿，检查技术证据、发布日期、图表及线上预览"
+  short_description: "按 vLLM 社区规范写作、补稿、设计图表与复核双站投稿，检查技术证据、日期及线上预览"
   default_prompt: "请用 $vllm-blog-submission 检查这篇投稿的技术依据、日期、图表和最新预览，列明发布前待办。"

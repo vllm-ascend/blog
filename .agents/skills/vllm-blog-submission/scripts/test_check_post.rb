@@ -33,6 +33,8 @@ Dir.mktmpdir do |root|
       [post + '<iframe title="Diagram" src="/assets/missing.html"></iframe>', 1, "missing.html"],
       [post + "~~~html\n<iframe src='/assets/example.html'></iframe>\n~~~~\n", 0, "0 errors"],
       [post + "![test](/assets/missing.png?ver=1)", 1, "missing.png"],
+      [post + "![rel](assets/cover.png)", 1, "non-/assets/ path"],
+      [post + "<!-- ![old](/assets/missing.png) -->\n", 0, "0 errors"],
       [post + "Two years ago", 0, "time-sensitive"],
       [post + "[docs](https://example.org/latest/)", 0, "0 review items"],
       [post, 0, "Filename differs", "2026-12-22"],

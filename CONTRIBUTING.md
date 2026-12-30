@@ -136,7 +136,7 @@ npm run verify
 
 ## 同时向 vLLM 官网投稿
 
-同一主题也准备投 [vLLM 官网博客](https://github.com/vllm-project/vllm-project.github.io) 时，可以请 Agent 使用 [vllm-blog-submission](.agents/skills/vllm-blog-submission/SKILL.md)。只投本站仍按[原审核流程](#请-agent-审核)操作。两个技能都可直接读取，无需全局安装。
+同一主题也准备投 [vLLM 官网博客](https://github.com/vllm-project/vllm-project.github.io) 时，可以请 Agent 使用 [vllm-blog-submission](.agents/skills/vllm-blog-submission/SKILL.md)（内置[写作风格](.agents/skills/vllm-blog-submission/references/writing-guide.md)、[三类稿型骨架](.agents/skills/vllm-blog-submission/references/post-types.md)、[图表与封面规范](.agents/skills/vllm-blog-submission/references/figure-guide.md)及[复核依据](.agents/skills/vllm-blog-submission/references/review.md)）。只投本站仍按[原审核流程](#请-agent-审核)操作。两个技能都可直接读取，无需全局安装。
 
 **协作写稿**时，提供中文稿、已有英文稿或提纲，以及可公开的来源和测试条件。
 

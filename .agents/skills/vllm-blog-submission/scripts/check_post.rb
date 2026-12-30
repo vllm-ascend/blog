@@ -59,13 +59,23 @@ end
 header_lines = match[0].count("\n")
 html_lines = []
 fence = nil
-src.each_line.with_index(1) do |line,i|
+in_comment = false
+src.each_line.with_index(1) do |raw_line,i|
   if fence
-    fence = nil if line.strip.match?(/\A#{Regexp.escape(fence[0])}{#{fence.size},}\z/)
+    fence = nil if raw_line.strip.match?(/\A#{Regexp.escape(fence[0])}{#{fence.size},}\z/)
     next
   end
-  fence = line[/\A {0,3}(`{3,}|~{3,})/, 1]
-  next if fence
+  if !in_comment && (f = raw_line[/\A {0,3}(`{3,}|~{3,})/, 1])
+    fence = f
+    next
+  end
+  line = raw_line.dup
+  if in_comment
+    next unless line.sub!(/\A.*?-->/, "")
+    in_comment = false
+  end
+  line.gsub!(/<!--.*?-->/, "")
+  in_comment = true if line.sub!(/<!--.*\z/, "")
   html_lines << line if i > header_lines
   review << "L#{i} placeholder" if line.match?(/\b(TODO|TBD|FIXME)\b/)
   prose = line.gsub(%r{https?://[^\s)]+}, "")
@@ -84,7 +94,11 @@ end
 assets.group_by(&:last).each do |url, refs|
   label = refs.map(&:first).join(", ")
   unless url.start_with?("/assets/")
-    review << "#{label}: inspect external or nonstandard asset separately"
+    if url.match?(%r{\A(?:https?:|data:)}i)
+      review << "#{label}: inspect external or nonstandard asset separately"
+    else
+      errors << "#{label}: relative or non-/assets/ path in Jekyll post: #{url}"
+    end
     next
   end
   rel = url.split(/[?#]/).first.delete_prefix("/")
@@ -118,12 +132,16 @@ if opts[:pr]
     (["_posts/#{name}"] + assets.map(&:last).grep(%r{\A/assets/}).map { |a| a[1..-1].split(/[?#]/).first }).uniq.each do |rel|
       review << "Not tracked in index: #{rel}" unless tracked.include?(rel)
     end
-    host = "https://vllm-website-git-blog-preview-pr-#{number}-vllm-project.vercel.app"
-    live = read_cmd("curl","-q","--proto","=https","-fsS","--max-time","20","#{host}/blog-preview.txt?t=#{Time.now.to_i}")
-    if live == head
-      puts "PREVIEW marker matches. Verify page and assets: #{host}/blog/#{name.delete_suffix('.md').downcase}"
+    if pr["state"] == "open"
+      host = "https://vllm-website-git-blog-preview-pr-#{number}-vllm-project.vercel.app"
+      live = read_cmd("curl","-q","--proto","=https","-fsS","--max-time","20","#{host}/blog-preview.txt?t=#{Time.now.to_i}")
+      if live == head
+        puts "PREVIEW marker matches. Verify page and assets: #{host}/blog/#{name.delete_suffix('.md').downcase}"
+      else
+        review << "Preview marker differs from PR. Do not reuse this preview."
+      end
     else
-      review << "Preview marker differs from PR. Do not reuse this preview."
+      review << "PR is #{pr['state']}; preview may be cleaned up. Verify formal page if merged."
     end
   rescue StandardError => e
     review << "PR/preview comparison incomplete (#{e.class}). Verify manually."
