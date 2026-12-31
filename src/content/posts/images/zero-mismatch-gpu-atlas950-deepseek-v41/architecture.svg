@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 470" width="1160" height="470" role="img" aria-label="跨芯片 DeepSeek-V4.1-Flash 强化学习闭环：NVIDIA GPU vLLM rollout 与 Atlas 950 纯 PyTorch 全 40 层 LoRA GRPO 训练前向逐位一致">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+    <style>
+      .title { font: 700 17px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .subtitle { font: 500 12.5px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", Roboto, sans-serif; fill: #475569; }
+      .cluster-hdr { font: 700 13.5px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", Roboto, sans-serif; }
+      .box-title { font: 700 13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .box-sub { font: 400 11.4px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", Roboto, sans-serif; fill: #334155; }
+      .mono { font: 600 10.8px ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace; fill: #0f766e; }
+      .edge-lbl { font: 600 10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif; fill: #334155; }
+      .edge-lbl-amber { font: 600 11px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif; fill: #b45309; }
+    </style>
+  </defs>
+
+  <!-- Canvas background -->
+  <rect x="0" y="0" width="1160" height="470" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">跨芯片逐位一致 RL 闭环：DeepSeek-V4.1-Flash-1017</text>
+  <text x="28" y="54" class="subtitle">FP32 对数概率逐位一致（NVIDIA GPU vLLM rollout == Atlas 950 纯 PyTorch 全 40 层 GRPO 训练前向，ratio == 1.0）</text>
+
+  <!-- NVIDIA GPU Cluster Container -->
+  <rect x="24" y="74" width="296" height="270" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="40" y="98" class="cluster-hdr" fill="#15803d">Rollout：NVIDIA GPU（4× CUDA GPU）</text>
+
+  <!-- Node A: GPU vLLM Rollout -->
+  <rect x="40" y="116" width="264" height="106" rx="9" fill="#ffffff" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="54" y="138" class="box-title">vLLM 0.31.0 Rollout 引擎</text>
+  <text x="54" y="157" class="box-sub">统一运算规则前向（打包 FP4/FP8 权重）</text>
+  <text x="54" y="174" class="box-sub">B=16 (4×4) · max_new_tokens=2,048</text>
+  <text x="54" y="191" class="box-sub">关闭 FMA Triton Ozaki-I · mmap Engram</text>
+  <text x="54" y="210" class="mono">输出: token_ids, 原始 rollout_lp</text>
+
+  <!-- Node A2: GPU Hot Reload -->
+  <rect x="40" y="250" width="264" height="76" rx="9" fill="#ffffff" stroke="#86efac" stroke-width="1.4" stroke-dasharray="5 3"/>
+  <text x="54" y="274" class="box-title">全 40 层 LoRA 在线热加载</text>
+  <text x="54" y="293" class="box-sub">全部 40 层（0..39 · r=4 · 160 组）</text>
+  <text x="54" y="311" class="mono">Step t+1 rollout 前校验 weights_sha256</text>
+
+  <!-- Atlas 950 Cluster Container -->
+  <rect x="362" y="74" width="774" height="270" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+  <text x="380" y="98" class="cluster-hdr" fill="#1d4ed8">训练侧：Atlas 950（8× NPU · 独立纯 PyTorch 训练器）</text>
+
+  <!-- Node B: Pure-PyTorch 40L Canonical Forward -->
+  <rect x="380" y="116" width="340" height="106" rx="9" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="396" y="138" class="box-title">纯 PyTorch 全 40 层统一规则前向</text>
+  <text x="396" y="157" class="box-sub">单遍前向 L0..39 + head（micro_batch=8, no_grad）</text>
+  <text x="396" y="174" class="box-sub">同步 160 组在线 LoRA · 主机内存保存逐层激活</text>
+  <text x="396" y="191" class="box-sub">torch 2.10.0+cpu + torch_npu 2.10.0.post7</text>
+  <text x="396" y="210" class="mono">输出: train_new_lp + 逐层 CPU 输入激活</text>
+
+  <!-- Node C: Explicit Single-NPU Reverse Backward -->
+  <rect x="758" y="116" width="358" height="106" rx="9" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="774" y="138" class="box-title">单 NPU 逆序逐层反向（L39 → L0）</text>
+  <text x="774" y="157" class="box-sub">对比原始 rollout_lp 计算 GRPO 裁剪损失（ratio == 1.0）</text>
+  <text x="774" y="174" class="box-sub">128-token 分块 head 反向 + 逐层 set_device(dev)</text>
+  <text x="774" y="191" class="box-sub">原生 BF16 重算（compress_ratio=0/2/1 + Engram）</text>
+  <text x="774" y="210" class="mono">40 / 40 层均获得非零 LoRA 梯度</text>
+
+  <!-- Node D: Train-Inference Parity Gate -->
+  <rect x="380" y="250" width="468" height="76" rx="9" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8"/>
+  <text x="396" y="273" class="box-title" fill="#0f766e">训推逐位一致检查（optimizer.step() 前强制断言）</text>
+  <text x="396" y="292" class="mono">train_new_lp == rollout_lp （0 / 3,466 个 FP32 差异）</text>
+  <text x="396" y="311" class="box-sub">logp_max_abs_diff = 0.0 · ratio_max_err = 0.0 · clip_frac = 0.0 · ppo_kl = 0.0</text>
+
+  <!-- Node E: Per-Device FP32 AdamW + Export -->
+  <rect x="884" y="250" width="232" height="76" rx="9" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="900" y="274" class="box-title">按卡独立 FP32 AdamW</text>
+  <text x="900" y="293" class="box-sub">梯度裁剪 0.5 · 4,935,680 FP32 参数</text>
+  <text x="900" y="311" class="mono">lora_step_t.safetensors (9.90 MB)</text>
+
+  <!-- Bottom Cross-Cluster Relay Box -->
+  <rect x="240" y="376" width="680" height="68" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="260" y="400" class="box-title" fill="#92400e">原子化 SHA-256 跨集群文件中继</text>
+  <text x="260" y="420" class="box-sub">传输 rollout 结果 JSON（GPU → Atlas 950）与更新后的 9.90 MB BF16 全 40 层 LoRA 权重（Atlas 950 → GPU）</text>
+  <text x="260" y="436" class="edge-lbl-amber">已验证在线权重链：943da167... → 694b2b3d...（Step 0 → Step 1）→ f0dea2df...</text>
+
+  <!-- Edges -->
+  <line x1="304" y1="168" x2="378" y2="168" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="313" y="158" class="edge-lbl">tokens</text>
+  <text x="313" y="182" class="edge-lbl">rollout_lp</text>
+  <line x1="720" y1="168" x2="756" y2="168" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M 304 198 L 340 198 L 340 286 L 378 286" fill="none" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+  <line x1="550" y1="222" x2="550" y2="248" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+  <line x1="1000" y1="222" x2="1000" y2="248" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="848" y1="288" x2="882" y2="288" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <path d="M 1000 326 L 1000 410 L 922 410" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <path d="M 240 410 L 172 410 L 172 328" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <text x="180" y="400" class="edge-lbl-amber">Step t+1</text>
+  <line x1="172" y1="250" x2="172" y2="224" stroke="#15803d" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+</svg>
